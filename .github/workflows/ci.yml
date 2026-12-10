@@ -25,6 +25,8 @@ jobs:
       - name: Install Chromium for browser smoke test
         run: npx playwright install --with-deps chromium
         working-directory: frontend
+      - name: Verify the offline agency workbench
+        run: python pilot/build.py --check && node pilot/verify.cjs
       - name: Exercise recovery in Chromium
         shell: bash
         run: |

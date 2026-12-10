@@ -1,5 +1,7 @@
 # Ghost Sale
 
+Reconcile operator-provided CRM, submission, and diagnostics exports with the **[private, offline agency workbench](pilot/README.md)**. This read-only workflow is separate from the synthetic simulator below.
+
 **Recover a conversion after an API timeout without counting the sale twice.**
 Ghost Sale is an independent portfolio prototype with two local services:
 a CRM import/recovery console and a simulated advertising destination.
