@@ -90,6 +90,8 @@ included. Reference: [Google Data Manager diagnostics](https://developers.google
 The thirteen integration tests exercise real HTTP and restart the sender process
 in the core recovery case. The Playwright smoke test checks the browser demo. GitHub Actions runs the build, integration and browser checks.
 
+See [the HTTPS staging drill](staging/README.md) for container replacement, certificate and authentication verification.
+
 See [architecture and limits](docs/architecture.md) for a closer look. The
 first implementation was generated with an AI assistant; describe individual
 contributions and any evaluation honestly.
