@@ -1,0 +1,38 @@
+# Architecture
+
+```mermaid
+sequenceDiagram
+ participant UI as React console
+ participant Sender as FastAPI sender
+ participant SDB as SQLite delivery ledger
+ participant Sink as Simulated destination
+ participant DDB as SQLite receipts
+ UI->>Sender: Send GS-0001 with lost-response simulation
+ Sender->>SDB: Record sending and commit
+ Sender->>Sink: POST stable scope + sale ID + amount
+ Sink->>DDB: Commit unique receipt
+ Note over Sender,Sink: Acknowledgment arrives after sender timeout
+ Sender->>SDB: Mark unknown, stop queue
+ UI->>Sender: Reconcile after reload or restart
+ Sender->>Sink: GET receipt by stable sale key
+ Sink->>DDB: Read existing receipt
+ Sink-->>Sender: Original receipt and amount
+ Sender->>SDB: Mark confirmed; never resend
+```
+
+Every batch has its own audit history. Fictional demo runs are independent.
+Uploaded custom files share one simulated destination scope, so repeating
+the same sale ID in a later file does not create a new receipt. No public
+listener or hosted environment is configured.
+
+A timeout is not proof of rejection. An HTTP 404 during reconciliation is
+not treated as permission to resend: the simulator can be down, an earlier
+request could still be pending, or a real service could have delayed
+visibility. An unmatched or mismatched receipt is held. This trades
+automatic throughput for correctness until there is authoritative proof.
+
+This educational implementation uses synchronous send calls and a bounded
+import for a single local operator. A production design needs authentication,
+per-tenant authorization and export policies, a job worker, privacy review,
+backoff, receipt retention, time-scoped business identifiers, and an audited
+manual correction workflow. No API account or spend is connected.
