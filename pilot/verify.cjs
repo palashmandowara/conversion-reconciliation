@@ -14,7 +14,7 @@ const fixture=(text,name='test.csv')=>({name,mimeType:'text/csv',buffer:Buffer.f
     p.on('pageerror',e=>errors.push(e.message));
     const workbench=pathToFileURL(path.join(__dirname,'workbench.html')).href;
     await p.goto(workbench);await other.goto(workbench);
-    const catalog=(await p.title()).startsWith('Catalog');
+    const catalog=(await p.title()).startsWith('Product Feed Diagnostics');
     const metric=async name=>Number(await p.locator('dl.metrics div').filter({
       has:p.getByText(name,{exact:true})}).locator('dd').innerText());
     const download=async(label)=>{
@@ -84,6 +84,6 @@ const fixture=(text,name='test.csv')=>({name,mimeType:'text/csv',buffer:Buffer.f
     assert.equal(await p.evaluate(()=>localStorage.length),0);
     assert.equal(await p.evaluate(()=>sessionStorage.length),0);
     assert.deepEqual(outbound,[]);assert.deepEqual(errors,[]);
-    console.log((catalog?'Catalog Rescue':'Ghost Sale')+': browser verified offline; sample and files, evidence downloads, error paths, sensitive data minimization, independent tabs, clear, and mobile passed.');
+    console.log((catalog?'Product Feed Diagnostics':'Conversion Reconciliation')+': browser verified offline; sample and files, evidence downloads, error paths, sensitive data minimization, independent tabs, clear, and mobile passed.');
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1);});

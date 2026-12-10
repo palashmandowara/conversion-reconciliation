@@ -12,8 +12,8 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from .store import db,record
 
-app=FastAPI(title='Ghost Sale')
-DEST=os.getenv('GHOST_RECEIVER','http://127.0.0.1:8777').rstrip('/')
+app=FastAPI(title='Conversion Reconciliation')
+DEST=os.getenv('RECONCILIATION_RECEIVER','http://127.0.0.1:8777').rstrip('/')
 SALE=re.compile(r'[A-Z0-9][A-Z0-9_-]{0,31}',re.ASCII)
 
 def demo_csv():
@@ -140,7 +140,7 @@ def health():
 
 @app.get('/api/sample.csv',response_class=PlainTextResponse)
 def download():
-    return PlainTextResponse(demo_csv(),media_type='text/csv',headers={'Content-Disposition':'attachment; filename=ghost-sale-sample.csv'})
+    return PlainTextResponse(demo_csv(),media_type='text/csv',headers={'Content-Disposition':'attachment; filename=conversion-reconciliation-sample.csv'})
 
 @app.post('/api/demo',status_code=201)
 def demo():
@@ -269,7 +269,7 @@ def export_evidence(batch: str,sale: str):
         size=c.execute('SELECT count(*) FROM journal WHERE batch=? AND sale=?',(batch,sale)).fetchone()[0]
     payload={'schema_version':1,'synthetic_only':True,'batch':batch,'sale':dict(row),
              'review':dict(review) if review else None,'history':events[::-1],'older_events_omitted':max(size-len(events),0)}
-    return JSONResponse(payload,headers={'Content-Disposition':'attachment; filename="ghost-sale-evidence.json"',
+    return JSONResponse(payload,headers={'Content-Disposition':'attachment; filename="conversion-reconciliation-evidence.json"',
                                         'Cache-Control':'no-store'})
 
 UI=Path(__file__).resolve().parent.parent/'frontend'/'dist'

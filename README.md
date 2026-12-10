@@ -1,12 +1,12 @@
-# Ghost Sale
+# Conversion Reconciliation
 
 Reconcile closed CRM deals against conversion submission logs and provider diagnostics. See which deals have no recorded submission, which batches have evidence, and which outcomes are still unknown.
 
-[![Ghost Sale checks](https://github.com/palashmandowara/ghost-sale/actions/workflows/ci.yml/badge.svg)](https://github.com/palashmandowara/ghost-sale/actions/workflows/ci.yml)
+[![Conversion Reconciliation checks](https://github.com/palashmandowara/conversion-reconciliation/actions/workflows/ci.yml/badge.svg)](https://github.com/palashmandowara/conversion-reconciliation/actions/workflows/ci.yml)
 
-**[Open the offline pilot guide](pilot/README.md)** · [Watch the timeout recovery demo](docs/demo/ghost-sale-demo.mp4) · [Inspect a sample evidence export](docs/demo/evidence-example.json)
+**[Open the offline pilot guide](pilot/README.md)** · [Watch the timeout recovery demo](docs/demo/conversion-reconciliation-demo.mp4) · [Inspect a sample evidence export](docs/demo/evidence-example.json)
 
-![The synthetic Ghost Sale demo shows one confirmed sale and one destination receipt after recovery.](docs/demo/03-reconciled.png)
+![The synthetic Conversion Reconciliation demo shows one confirmed sale and one destination receipt after recovery.](docs/demo/03-reconciled.png)
 
 ## Try it
 
@@ -23,8 +23,8 @@ The workbench is read-only and scoped to one account, conversion action, destina
 Use Python 3.12 and Node.js 24. In PowerShell:
 
 ```powershell
-git clone https://github.com/palashmandowara/ghost-sale.git
-cd ghost-sale
+git clone https://github.com/palashmandowara/conversion-reconciliation.git
+cd conversion-reconciliation
 py -3 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 npm --prefix frontend ci
@@ -45,6 +45,6 @@ The simulator writes the send attempt before making the HTTP call. Independent S
 
 ## Verification and limits
 
-- [GitHub checks](https://github.com/palashmandowara/ghost-sale/actions/runs/48611834550): 13 integration tests and browser checks for both entry points.
-- [Temporary HTTPS staging](https://github.com/palashmandowara/ghost-sale/actions/runs/48611834360): validates access controls, replaces both app containers, and confirms one send and one destination record after a lost response. See [the staging scenario](staging/README.md).
+- [GitHub checks](https://github.com/palashmandowara/conversion-reconciliation/actions/runs/48611834550): 13 integration tests and browser checks for both entry points.
+- [Temporary HTTPS staging](https://github.com/palashmandowara/conversion-reconciliation/actions/runs/48611834360): validates access controls, replaces both app containers, and confirms one send and one destination record after a lost response. See [the staging scenario](staging/README.md).
 - The simulator does not connect to Google Ads. The offline importer follows the [documented Data Manager diagnostics model](https://developers.google.com/data-manager/api/reference/rest/v1/requestStatus/retrieve), but has not been validated on exports from a live Ads account. Neither mode establishes production delivery or exactly-once behavior at a real provider.

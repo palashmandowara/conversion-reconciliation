@@ -22,7 +22,7 @@ class Integration(unittest.TestCase):
         cls.a,cls.b=port(),port()
         while cls.b==cls.a:
             cls.b=port()
-        cls.env={**os.environ,'GHOST_DATA':cls.tmp.name,'GHOST_RECEIVER':f'http://127.0.0.1:{cls.b}'}
+        cls.env={**os.environ,'RECONCILIATION_DATA':cls.tmp.name,'RECONCILIATION_RECEIVER':f'http://127.0.0.1:{cls.b}'}
         cls.client=httpx.Client(timeout=15,trust_env=False,base_url=f'http://127.0.0.1:{cls.a}')
         cls.addClassCleanup(cls.client.close)
         cls.sink=httpx.Client(timeout=15,trust_env=False,base_url=f'http://127.0.0.1:{cls.b}')
@@ -32,7 +32,7 @@ class Integration(unittest.TestCase):
 
     @classmethod
     def start(cls,module,p,client,health):
-        proc=subprocess.Popen([sys.executable,'-m','uvicorn',f'ghost_sale.{module}:app','--port',str(p)],
+        proc=subprocess.Popen([sys.executable,'-m','uvicorn',f'conversion_reconciliation.{module}:app','--port',str(p)],
             env=cls.env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         cls.addClassCleanup(cls.stop,proc)
         for _ in range(80):

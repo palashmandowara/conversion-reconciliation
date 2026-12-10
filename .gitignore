@@ -1,5 +1,5 @@
 .venv/
-.ghost-data/
+.reconciliation-data/
 __pycache__/
 *.py[cod]
 node_modules/

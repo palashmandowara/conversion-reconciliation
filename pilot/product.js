@@ -123,7 +123,7 @@ function reconcile(raw){
       ...batchRows.map(x=>['batch',x.request_id,x.submission_rows,'',x.provider_status,x.received_count,x.processed_count,x.status,'Counts are request-level evidence, not attributed deals.'])]};
 }
 mount({
-  slug:'ghost-sale',title:'Ghost Sale',intro:'Reconcile closed deals, logged conversion submissions, and provider batch diagnostics. Find gaps without sending or resending a conversion.',
+  slug:'conversion-reconciliation',title:'Conversion Reconciliation',intro:'Reconcile closed deals, logged conversion submissions, and provider batch diagnostics. Find gaps without sending or resending a conversion.',
   scope:'Use the same time window and one account, destination and conversion action per run. Use opaque IDs. Remove emails, click IDs, phone numbers and other personal data before export.',
   inputs:[
     {id:'crm',label:'CRM closed deals',hint:'One row per eligible closed deal.'},

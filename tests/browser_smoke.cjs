@@ -12,7 +12,7 @@ const fs = require('node:fs/promises');
   const capture=async(name)=>{
    if(process.env.SHOTS) await p.screenshot({path:path.join(process.env.SHOTS,name+'.png'), fullPage:false});
   };
-  await p.goto(root);await p.getByRole('heading',{name:'Ghost Sale'}).waitFor();
+  await p.goto(root);await p.getByRole('heading',{name:'Conversion Reconciliation'}).waitFor();
   await p.getByRole('button',{name:'Load sample batch'}).click();
   await p.getByRole('heading',{name:'Batch ledger'}).waitFor();
   assert.equal(await metric('Source rows'),'120');

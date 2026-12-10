@@ -1,4 +1,4 @@
-name: Ghost Sale checks
+name: Conversion Reconciliation checks
 on:
   push:
   pull_request:
@@ -30,16 +30,16 @@ jobs:
       - name: Exercise recovery in Chromium
         shell: bash
         run: |
-          export GHOST_DATA="$(mktemp -d)"
-          python run.py > "$RUNNER_TEMP/ghost-sale.log" 2>&1 &
+          export RECONCILIATION_DATA="$(mktemp -d)"
+          python run.py > "$RUNNER_TEMP/conversion-reconciliation.log" 2>&1 &
           server=$!
-          trap 'kill "$server" 2>/dev/null || true; rm -rf "$GHOST_DATA"' EXIT
+          trap 'kill "$server" 2>/dev/null || true; rm -rf "$RECONCILIATION_DATA"' EXIT
           for i in {1..50}; do
             curl --silent --fail http://127.0.0.1:8000/api/health >/dev/null && break
             sleep 0.2
           done
           curl --silent --fail http://127.0.0.1:8000/api/health >/dev/null
           PLAYWRIGHT_PACKAGE="$PWD/frontend/node_modules/playwright" node tests/browser_smoke.cjs || {
-            cat "$RUNNER_TEMP/ghost-sale.log"
+            cat "$RUNNER_TEMP/conversion-reconciliation.log"
             exit 1
           }

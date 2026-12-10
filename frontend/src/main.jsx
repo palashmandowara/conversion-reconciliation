@@ -4,7 +4,7 @@ import './style.css';
 
 const labels={ready:'Ready',sending:'Sending',unknown:'Needs verification',confirmed:'Confirmed',rejected:'Rejected'};
 const cash=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
-const STORAGE='ghost-sale-batch';
+const STORAGE='conversion-reconciliation-batch';
 function App(){
  const [batch,setBatch]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[filter,setFilter]=useState('all'),[csv,setCsv]=useState(null),[page,setPage]=useState(0),[message,setMessage]=useState(''),[notes,setNotes]=useState({});
  async function fetchBatch(url,options={},notice=''){
@@ -36,7 +36,7 @@ function App(){
    return action('sales/'+encodeURIComponent(sale)+'/'+kind,body,notice);
  }
  return <main>
-  <header className="hero"><p className="kicker">RELIABILITY LAB <span>·</span> SYNTHETIC DATA</p><h1>Ghost Sale</h1><p>When a conversion API stops answering, find out what landed before you send anything twice.</p></header>
+  <header className="hero"><p className="kicker">RELIABILITY LAB <span>·</span> SYNTHETIC DATA</p><h1>Conversion Reconciliation</h1><p>When a conversion API stops answering, find out what landed before you send anything twice.</p></header>
   <section className="box" aria-labelledby="demo-title"><h2 id="demo-title">Run the lost-response demo</h2>
     <div className="steps">
       <div><span>01 · INTAKE</span><h3>Load the CRM export</h3><p>100 valid sales, 15 identical duplicates, and 5 rows that need a fix.</p><button onClick={demo} disabled={busy}>Load sample batch</button></div>

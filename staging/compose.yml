@@ -10,11 +10,11 @@ services:
     depends_on: [sender]
 
   sender:
-    image: ghost-sale-staging:local
+    image: conversion-reconciliation-staging:local
     build:
       context: ..
     environment:
-      GHOST_RECEIVER: http://receiver:8777
+      RECONCILIATION_RECEIVER: http://receiver:8777
     volumes:
       - sender_state:/state
     networks: [edge, receipts]
@@ -28,8 +28,8 @@ services:
       retries: 15
 
   receiver:
-    image: ghost-sale-staging:local
-    command: ["python","-m","uvicorn","ghost_sale.receiver:app","--host","0.0.0.0","--port","8777","--no-proxy-headers"]
+    image: conversion-reconciliation-staging:local
+    command: ["python","-m","uvicorn","conversion_reconciliation.receiver:app","--host","0.0.0.0","--port","8777","--no-proxy-headers"]
     volumes:
       - receiver_state:/state
     networks: [receipts]

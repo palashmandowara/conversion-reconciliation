@@ -1,6 +1,6 @@
 .git
 .venv
-.ghost-data
+.reconciliation-data
 **/__pycache__
 frontend/node_modules
 frontend/dist

@@ -38,7 +38,7 @@ def check():
             assert "CERTIFICATE_VERIFY_FAILED" in str(error), str(error)
         else:
             raise AssertionError("Untrusted TLS unexpectedly succeeded")
-        assert "Ghost Sale" in client.get("/").raise_for_status().text
+        assert "Conversion Reconciliation" in client.get("/").raise_for_status().text
         print("PASS: TLS cert verified; anonymous and wrong-password access rejected.", flush=True)
 
         r = client.post("/api/demo").raise_for_status().json()
@@ -50,7 +50,7 @@ def check():
         assert (interrupted["counts"]["confirmed"], interrupted["counts"]["unknown"], interrupted["receiver_count"]) == (0,1,1)
         print("PASS: destination counted one; sender saw a timeout and held the sale.", flush=True)
 
-        subprocess.run(["docker", "compose", "-p", "ghost-stage", "-f",
+        subprocess.run(["docker", "compose", "-p", "reconciliation-stage", "-f",
                         str(ROOT / "staging/compose.yml"), "up", "-d", "--no-build",
                         "--force-recreate", "--wait", "--wait-timeout", "35", "receiver", "sender"], check=True)
         ready(client)

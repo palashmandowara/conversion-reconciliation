@@ -3,7 +3,7 @@ import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
 
-DATA = Path(os.getenv("GHOST_DATA", ".ghost-data"))
+DATA = Path(os.getenv("RECONCILIATION_DATA", ".reconciliation-data"))
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS batches (
   id TEXT PRIMARY KEY, scope TEXT NOT NULL, created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,

@@ -5,7 +5,7 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 from .store import db
 
-app=FastAPI(title='Ghost Sale simulator')
+app=FastAPI(title='Conversion Reconciliation simulator')
 class Sale(BaseModel):
     batch: str = Field(pattern='^[a-f0-9]{32}$')
     sale: str = Field(pattern='^[A-Z0-9][A-Z0-9_-]{0,31}$')
