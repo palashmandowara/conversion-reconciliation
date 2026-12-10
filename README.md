@@ -6,28 +6,26 @@ a CRM import/recovery console and a simulated advertising destination.
 
 ![Verified receipt in the working browser demo](docs/demo/03-reconciled.png)
 
-[Watch the 18-second demonstration](docs/demo/ghost-sale-demo.mp4).
+[Watch the short demonstration](docs/demo/ghost-sale-demo.mp4).
 
 ## Run it in Windows
 
-Extract the ZIP, open PowerShell in the `ghost-sale` folder, and run this with
-Python 3.11 or newer. No API key or advertising account is needed.
+This runs on localhost with synthetic data. No API key or advertising account
+is needed. Use Python 3.11+ and Node 24 for a Git clone.
 
 ```powershell
+git clone https://github.com/palashmandowara/ghost-sale.git
+cd ghost-sale
 py -3 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+npm --prefix frontend ci
+npm --prefix frontend run build
 .\.venv\Scripts\python.exe run.py
 ```
 
-Open http://127.0.0.1:8000. Press Ctrl+C to stop. The ZIP includes the compiled
-React UI. If working from a Git checkout, build it once before running:
-
-```powershell
-cd frontend
-npm ci
-npm run build
-cd ..
-```
+Open http://127.0.0.1:8000 and press Ctrl+C to stop the app. If you have a
+packaged ZIP with the compiled React UI, extract it instead of cloning and
+skip the two npm commands.
 
 ## One-minute demo
 
@@ -45,6 +43,23 @@ cd ..
 4. **Send remaining ready sales.** Both ledgers finish at 100. Sending again
    sends none. To show restart durability yourself, stop the services after
    step 2, run them again in the same folder, and reload before step 3.
+
+## What if there is no receipt?
+
+Start a fresh sample batch, open **Try the case with no receipt**, and choose
+**Simulate missing receipt**. The simulated destination fails before writing.
+The sender cannot safely infer whether anything landed from a failed response
+alone, so the sale enters the **Review workbench** instead of being resent.
+
+- **Save review** stores a reason in the SQLite audit trail without changing
+  the sale to confirmed or failed. The original reason cannot be overwritten.
+- **Recheck** does one read-only lookup; only a verified matching amount and
+  receipt can resolve the hold. No receipt means the review stays open.
+- **Download evidence** gives a JSON timeline with the receipt state, review
+  reason, and audit events. It never includes a real advertising account or
+  real customer data in the provided scenarios. [Open a sample export](docs/demo/evidence-example.json).
+
+![Missing-receipt review with no send attempt](docs/demo/04-manual-review.png)
 
 ## What the application guarantees, and where
 
@@ -72,7 +87,7 @@ included. Reference: [Google Data Manager diagnostics](https://developers.google
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-The ten integration tests exercise real HTTP and restart the sender process
+The thirteen integration tests exercise real HTTP and restart the sender process
 in the core recovery case. The Playwright smoke test checks the browser demo. GitHub Actions runs the build, integration and browser checks.
 
 See [architecture and limits](docs/architecture.md) for a closer look. The

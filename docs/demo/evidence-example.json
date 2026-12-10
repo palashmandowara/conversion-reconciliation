@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "synthetic_only": true,
+  "batch": "52570399547c4bf58f6ffbd418a10f55",
+  "sale": {
+    "sale": "GS-0001",
+    "amount_cents": 2625,
+    "status": "unknown",
+    "receipt": null
+  },
+  "review": {
+    "reason": "No receipt after the simulated outage.",
+    "opened": "2026-12-10 17:35:41"
+  },
+  "history": [
+    {
+      "id": 204,
+      "kind": "sending",
+      "detail": "Committed the send attempt before calling the destination.",
+      "created": "2026-12-10 17:35:41"
+    },
+    {
+      "id": 205,
+      "kind": "hold",
+      "detail": "No acknowledged response. Held for reconciliation, not automatic retry.",
+      "created": "2026-12-10 17:35:41"
+    },
+    {
+      "id": 206,
+      "kind": "review",
+      "detail": "Queued for manual review. No send or confirmation was performed.",
+      "created": "2026-12-10 17:35:41"
+    },
+    {
+      "id": 207,
+      "kind": "hold",
+      "detail": "No matching receipt was verified. No resend was attempted.",
+      "created": "2026-12-10 17:35:41"
+    }
+  ],
+  "older_events_omitted": 0
+}

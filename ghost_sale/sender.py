@@ -7,9 +7,9 @@ from pathlib import Path
 from uuid import uuid4
 import httpx
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from .store import db,record
 
 app=FastAPI(title='Ghost Sale')
@@ -82,6 +82,8 @@ def snapshot(batch):
         b=dict(require(c,batch))
         b['events']=[dict(r) for r in c.execute('SELECT * FROM journal WHERE batch=? ORDER BY id DESC LIMIT 30',(batch,))]
         b['sales']=[dict(r) for r in c.execute('SELECT sale,amount_cents,status,receipt FROM sales WHERE batch=? ORDER BY sale',(batch,))]
+        b['reviews']=[dict(r) for r in c.execute('''SELECT r.sale,r.reason,r.opened,s.status
+            FROM reviews r JOIN sales s USING(batch,sale) WHERE r.batch=? ORDER BY r.opened,r.sale''',(batch,))]
         b['problems']=[dict(r) for r in c.execute('SELECT line,sale,reason FROM problems WHERE batch=? ORDER BY line',(batch,))]
     b['counts']={s:sum(r['status']==s for r in b['sales']) for s in ('ready','sending','unknown','confirmed','rejected')}
     try:
@@ -101,10 +103,14 @@ def settle(batch,key,status,kind,detail,receipt=None):
         if n:
             record(c,batch,key,kind,detail)
 
-def lookup(batch):
+def lookup(batch,sale=None):
     with db() as c:
         scope=require(c,batch)['scope']
-        keys=[dict(r) for r in c.execute("SELECT sale,amount_cents FROM sales WHERE batch=? AND status IN ('sending','unknown')",(batch,))]
+        keys=[dict(r) for r in c.execute(
+            "SELECT sale,amount_cents FROM sales WHERE batch=? AND status IN ('sending','unknown') AND (? IS NULL OR sale=?)",
+            (batch,sale,sale))]
+        if sale is not None and not keys:
+            raise HTTPException(409,'Only a sale without a confirmed outcome can be rechecked.')
     with httpx.Client(timeout=.5,trust_env=False) as client:
         for row in keys:
             key=row['sale']
@@ -123,6 +129,10 @@ def lookup(batch):
 class Delivery(BaseModel):
     lose_response: bool = False
     first_only: bool = False
+    unavailable_before_receipt: bool = False
+
+class ReviewInput(BaseModel):
+    reason: str = Field(min_length=12,max_length=240)
 
 @app.get('/api/health')
 def health():
@@ -159,6 +169,8 @@ def inspect(batch: str):
 
 @app.post('/api/batches/{batch}/send')
 def send(batch: str,options: Delivery):
+    if options.lose_response and options.unavailable_before_receipt:
+        raise HTTPException(422,'Choose one fault scenario.')
     with db() as c:
         scope=require(c,batch)['scope']
         rows=[dict(r) for r in c.execute("SELECT sale,amount_cents FROM sales WHERE batch=? AND status='ready' ORDER BY sale",(batch,))]
@@ -195,9 +207,10 @@ def send(batch: str,options: Delivery):
                 c.execute("UPDATE sales SET status='sending' WHERE batch=? AND sale=?",(batch,key))
                 record(c,batch,key,'sending','Committed the send attempt before calling the destination.')
             broken=options.lose_response and not injected
-            injected=injected or broken
+            outage=options.unavailable_before_receipt and not injected
+            injected=injected or broken or outage
             try:
-                r=client.post(f'{DEST}/receipts',json={'batch':scope,**row,'lose_response':broken})
+                r=client.post(f'{DEST}/receipts',json={'batch':scope,**row,'lose_response':broken,'unavailable_before_receipt':outage})
                 if r.status_code in (409,422):
                     settle(batch,key,'rejected','rejected','Destination rejected the sale. Review the source record.')
                     continue
@@ -216,6 +229,48 @@ def send(batch: str,options: Delivery):
 @app.post('/api/batches/{batch}/reconcile')
 def reconcile(batch: str):
     return lookup(batch)
+
+@app.post('/api/batches/{batch}/sales/{sale}/recheck')
+def recheck_sale(batch: str,sale: str):
+    return lookup(batch,sale)
+
+@app.post('/api/batches/{batch}/sales/{sale}/review')
+def open_review(batch: str,sale: str,payload: ReviewInput):
+    reason=payload.reason.strip()
+    if len(reason)<12 or any(ord(ch)<32 for ch in reason):
+        raise HTTPException(422,'Enter a one-line reason of at least 12 characters.')
+    with db() as c:
+        c.execute('BEGIN IMMEDIATE')
+        require(c,batch)
+        row=c.execute('SELECT status FROM sales WHERE batch=? AND sale=?',(batch,sale)).fetchone()
+        if not row:
+            raise HTTPException(404,'Unknown sale.')
+        if row['status']!='unknown':
+            raise HTTPException(409,'Only an unverified sale can be queued for review.')
+        previous=c.execute('SELECT reason FROM reviews WHERE batch=? AND sale=?',(batch,sale)).fetchone()
+        if previous and previous['reason']!=reason:
+            raise HTTPException(409,'A review is already saved for this sale. Its original reason is preserved.')
+        if not previous:
+            c.execute('INSERT INTO reviews(batch,sale,reason) VALUES(?,?,?)',(batch,sale,reason))
+            record(c,batch,sale,'review','Queued for manual review. No send or confirmation was performed.')
+    return snapshot(batch)
+
+@app.get('/api/batches/{batch}/sales/{sale}/evidence')
+def export_evidence(batch: str,sale: str):
+    with db() as c:
+        c.execute('BEGIN')
+        require(c,batch)
+        row=c.execute('SELECT sale,amount_cents,status,receipt FROM sales WHERE batch=? AND sale=?',(batch,sale)).fetchone()
+        if not row:
+            raise HTTPException(404,'Unknown sale.')
+        review=c.execute('SELECT reason,opened FROM reviews WHERE batch=? AND sale=?',(batch,sale)).fetchone()
+        events=[dict(e) for e in c.execute(
+            'SELECT id,kind,detail,created FROM journal WHERE batch=? AND sale=? ORDER BY id DESC LIMIT 200',(batch,sale))]
+        size=c.execute('SELECT count(*) FROM journal WHERE batch=? AND sale=?',(batch,sale)).fetchone()[0]
+    payload={'schema_version':1,'synthetic_only':True,'batch':batch,'sale':dict(row),
+             'review':dict(review) if review else None,'history':events[::-1],'older_events_omitted':max(size-len(events),0)}
+    return JSONResponse(payload,headers={'Content-Disposition':'attachment; filename="ghost-sale-evidence.json"',
+                                        'Cache-Control':'no-store'})
 
 UI=Path(__file__).resolve().parent.parent/'frontend'/'dist'
 if UI.is_dir():

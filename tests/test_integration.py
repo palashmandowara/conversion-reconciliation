@@ -154,6 +154,53 @@ class Integration(unittest.TestCase):
             self.assertEqual(self.upload(payload).status_code,code)
         self.assertEqual(self.client.post('/api/import',json={}).status_code,415)
 
+    def test_missing_receipt_review_and_evidence_never_send(self):
+        self.client.post('/api/demo')
+        batch=self.create()['id']
+        sale='GS-0001'
+        path=f'/api/batches/{batch}/sales/{sale}'
+        held=self.send(batch,unavailable_before_receipt=True,first_only=True)
+        self.assertEqual((held['receiver_count'],held['counts']['unknown']),(0,1))
+        review=self.client.post(path+'/review',json={'reason':'Missing receipt after simulated outage'})
+        self.assertEqual(review.status_code,200)
+        self.assertEqual(review.json()['reviews'][0]['status'],'unknown')
+        again=self.client.post(path+'/review',json={'reason':'Missing receipt after simulated outage'})
+        self.assertEqual(again.status_code,200)
+        self.assertEqual(self.client.post(path+'/review',json={'reason':'Replace the audit decision now'}).status_code,409)
+        recheck=self.client.post(path+'/recheck').json()
+        self.assertEqual(recheck['receiver_count'],0)
+        report=self.client.get(path+'/evidence')
+        self.assertIn('attachment',report.headers['Content-Disposition'])
+        payload=report.json()
+        self.assertTrue(payload['synthetic_only'])
+        self.assertEqual(payload['sale']['status'],'unknown')
+        self.assertEqual([e['kind'] for e in payload['history']],['sending','hold','review','hold'])
+        self.assertIsNone(payload['sale']['receipt'])
+
+    def test_mismatched_receipt_does_not_resolve_review(self):
+        batch=self.create()['id']
+        sale='GS-0001'
+        path=f'/api/batches/{batch}/sales/{sale}'
+        self.send(batch,unavailable_before_receipt=True,first_only=True)
+        self.client.post(path+'/review',json={'reason':'Check the original sale amount'}).raise_for_status()
+        self.sink.post('/receipts',json={'batch':batch,'sale':sale,'amount_cents':1000}).raise_for_status()
+        result=self.client.post(path+'/recheck').json()
+        self.assertEqual(result['sales'][0]['status'],'unknown')
+        self.assertEqual(result['reviews'][0]['status'],'unknown')
+
+    def test_verified_receipt_resolves_review_without_replay(self):
+        batch=self.create()['id']
+        sale='GS-0001'
+        path=f'/api/batches/{batch}/sales/{sale}'
+        self.send(batch,lose_response=True,first_only=True)
+        self.client.post(path+'/review',json={'reason':'Verify before doing anything else'}).raise_for_status()
+        final=self.client.post(path+'/recheck').json()
+        self.assertEqual(final['reviews'][0]['status'],'confirmed')
+        self.assertEqual(final['receiver_count'],1)
+        payload=self.client.get(path+'/evidence').json()
+        self.assertEqual([e['kind'] for e in payload['history']],['sending','hold','review','reconciled'])
+        self.assertNotEqual(payload['sale']['receipt'],None)
+
     def test_unknown_batch(self):
         self.assertEqual(self.client.get('/api/batches/something').status_code,404)
 

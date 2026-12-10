@@ -11,6 +11,7 @@ class Sale(BaseModel):
     sale: str = Field(pattern='^[A-Z0-9][A-Z0-9_-]{0,31}$')
     amount_cents: int = Field(gt=0,le=100_000_000,strict=True)
     lose_response: bool = False
+    unavailable_before_receipt: bool = False
 
 @app.get('/health')
 def health():
@@ -18,6 +19,8 @@ def health():
 
 @app.post('/receipts')
 async def persist(payload: Sale):
+    if payload.unavailable_before_receipt:
+        raise HTTPException(503, "Simulated outage before receipt.")
     with db(True) as c:
         c.execute('BEGIN IMMEDIATE')
         old=c.execute('SELECT * FROM receipts WHERE batch=? AND sale=?',(payload.batch,payload.sale)).fetchone()

@@ -33,6 +33,12 @@ request could still be pending, or a real service could have delayed
 visibility. An unmatched or mismatched receipt is held. This trades
 automatic throughput for correctness until there is authoritative proof.
 
+The review workbench deliberately separates the operator's decision from the
+delivery state. A review is a separate durable record attached to a sale,
+not a reclassification or a button that resends. A recheck reads the exact
+receipt; the review remains on the audit record after confirmation. The
+bounded evidence export is read-only and marks when older events are omitted.
+
 This educational implementation uses synchronous send calls and a bounded
 import for a single local operator. A production design needs authentication,
 per-tenant authorization and export policies, a job worker, privacy review,
