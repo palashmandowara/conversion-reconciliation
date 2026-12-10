@@ -169,9 +169,30 @@ def send(batch: str,options: Delivery):
         for row in rows:
             key=row['sale']
             with db() as c:
-                claimed=c.execute("UPDATE sales SET status='sending' WHERE batch=? AND sale=? AND status='ready'",(batch,key)).rowcount
-                if not claimed:
+                c.execute('BEGIN IMMEDIATE')
+                current=c.execute('SELECT status FROM sales WHERE batch=? AND sale=?',(batch,key)).fetchone()
+                if not current or current['status']!='ready':
                     continue
+                # A re-import is not permission to send the same sale again. Scope
+                # and check prior attempts in the same transaction as this claim.
+                previous=c.execute('''SELECT s.amount_cents,s.status,s.receipt
+                    FROM sales s JOIN batches b ON b.id=s.batch
+                    WHERE b.scope=? AND s.sale=? AND s.batch<>?
+                      AND s.status IN ('sending','unknown','confirmed')
+                    ORDER BY CASE s.status WHEN 'confirmed' THEN 0 ELSE 1 END,
+                             b.created,b.id LIMIT 1''',(scope,key,batch)).fetchone()
+                if previous:
+                    if previous['amount_cents']!=row['amount_cents']:
+                        state,receipt,kind,detail='rejected',None,'rejected','A prior attempt used a different amount; no request sent.'
+                    elif previous['status']=='confirmed':
+                        state,receipt,kind,detail='confirmed',previous['receipt'],'reused','Reused a verified receipt from an earlier import; no request sent.'
+                    else:
+                        state,receipt,kind,detail='unknown',None,'hold','This sale is unresolved in an earlier import. No request sent.'
+                    c.execute('UPDATE sales SET status=?,receipt=? WHERE batch=? AND sale=?',
+                              (state,receipt,batch,key))
+                    record(c,batch,key,kind,detail)
+                    continue
+                c.execute("UPDATE sales SET status='sending' WHERE batch=? AND sale=?",(batch,key))
                 record(c,batch,key,'sending','Committed the send attempt before calling the destination.')
             broken=options.lose_response and not injected
             injected=injected or broken
@@ -181,8 +202,9 @@ def send(batch: str,options: Delivery):
                     settle(batch,key,'rejected','rejected','Destination rejected the sale. Review the source record.')
                     continue
                 r.raise_for_status()
-                rid=r.json()['id']
-                if r.json().get('sale')!=key or not rid:
+                receipt=r.json()
+                rid=receipt['id']
+                if receipt.get('sale')!=key or receipt.get('amount_cents')!=row['amount_cents'] or not rid:
                     raise ValueError('Unverified receipt.')
             except (httpx.HTTPError,ValueError,KeyError):
                 settle(batch,key,'unknown','hold','No acknowledged response. Held for reconciliation, not automatic retry.')

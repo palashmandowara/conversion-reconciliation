@@ -129,6 +129,21 @@ class Integration(unittest.TestCase):
         different=self.upload(csv.replace('500','999')).json()
         self.assertEqual(self.send(different['id'])['counts']['rejected'],1)
 
+    def test_reimport_during_unknown_does_not_send_again(self):
+        csv='sale_id,amount_cents\nUNCERTAIN-REIMPORT,1750\n'
+        first=self.upload(csv).json()
+        initial=self.send(first['id'],lose_response=True,first_only=True)
+        self.assertEqual(initial['counts']['unknown'],1)
+        second=self.upload(csv).json()
+        reimport=self.send(second['id'])
+        self.assertEqual(reimport['counts']['unknown'],1)
+        self.assertEqual(reimport['receiver_count'],initial['receiver_count'])
+        self.assertNotIn('sending',[e['kind'] for e in reimport['events']])
+        confirmed=self.reconcile(second['id'])
+        self.assertEqual(confirmed['counts']['confirmed'],1)
+        self.assertEqual(confirmed['receiver_count'],initial['receiver_count'])
+        self.assertEqual(self.reconcile(first['id'])['sales'][0]['receipt'],confirmed['sales'][0]['receipt'])
+
     def test_conflicting_csv_duplicates_are_not_chosen(self):
         d=self.upload('sale_id,amount_cents\nD-1,5\nD-1,7\n').json()
         self.assertEqual(d['sales'],[])

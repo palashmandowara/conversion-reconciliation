@@ -51,7 +51,7 @@ cd ..
 | Stage | Proof |
 |---|---|
 | Import | Repeated identical rows in a batch are skipped; conflicting amounts require review. |
-| Before network | Sender records `sending` and its audit entry in one transaction. Atomic claims prevent two send calls from claiming the same batch row. |
+| Before network | Sender records `sending` and its audit entry in one transaction. Claims also check the shared sale history, so re-importing an unresolved sale never silently resends it. |
 | Destination | A unique key on simulation scope + sale ID makes accepted replays return the same receipt; an amount mismatch is rejected. The scope is per demo run, or shared across custom CSV uploads. |
 | Reconciliation | The GET lookup checks sale ID and amount. Unknown or interrupted attempts aren't blindly retried; the transport pauses on an unclear outcome. |
 
@@ -72,10 +72,8 @@ included. Reference: [Google Data Manager diagnostics](https://developers.google
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-The nine integration tests exercise real HTTP and restart the sender process
-in the core recovery case. The included Playwright browser smoke script
-requires Playwright and Chromium and an already running local demo. CI
-configuration is included; no remote workflow run is assumed.
+The ten integration tests exercise real HTTP and restart the sender process
+in the core recovery case. The Playwright smoke test checks the browser demo. GitHub Actions runs the build, integration and browser checks.
 
 See [architecture and limits](docs/architecture.md) for a closer look. The
 first implementation was generated with an AI assistant; describe individual

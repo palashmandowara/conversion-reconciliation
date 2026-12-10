@@ -22,3 +22,22 @@ jobs:
       - run: npm ci && npm run build
         working-directory: frontend
       - run: python -m unittest discover -s tests -v
+      - name: Install Chromium for browser smoke test
+        run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - name: Exercise recovery in Chromium
+        shell: bash
+        run: |
+          export GHOST_DATA="$(mktemp -d)"
+          python run.py > "$RUNNER_TEMP/ghost-sale.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true; rm -rf "$GHOST_DATA"' EXIT
+          for i in {1..50}; do
+            curl --silent --fail http://127.0.0.1:8000/api/health >/dev/null && break
+            sleep 0.2
+          done
+          curl --silent --fail http://127.0.0.1:8000/api/health >/dev/null
+          PLAYWRIGHT_PACKAGE="$PWD/frontend/node_modules/playwright" node tests/browser_smoke.cjs || {
+            cat "$RUNNER_TEMP/ghost-sale.log"
+            exit 1
+          }

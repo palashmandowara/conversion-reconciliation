@@ -22,7 +22,9 @@ sequenceDiagram
 
 Every batch has its own audit history. Fictional demo runs are independent.
 Uploaded custom files share one simulated destination scope, so repeating
-the same sale ID in a later file does not create a new receipt. No public
+the same sale ID in a later file does not create a new receipt. Under a
+serialized SQLite claim, a prior unresolved attempt holds the new row, while
+a matching confirmed attempt reuses its receipt without a network send. No public
 listener or hosted environment is configured.
 
 A timeout is not proof of rejection. An HTTP 404 during reconciliation is

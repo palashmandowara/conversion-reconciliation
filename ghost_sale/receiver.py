@@ -31,7 +31,7 @@ async def persist(payload: Sale):
     if payload.lose_response and not old:
         # This await is after the independent database commit; the sender times out.
         await asyncio.sleep(1.5)
-    return {'id':rid,'sale':payload.sale,'simulated':True}
+    return {'id':rid,'sale':payload.sale,'amount_cents':payload.amount_cents,'simulated':True}
 
 @app.get('/receipts/{batch}/{sale}')
 def find_receipt(batch: str,sale: str):

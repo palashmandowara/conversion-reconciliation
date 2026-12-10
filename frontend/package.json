@@ -1,1 +1,1 @@
-{"name":"ghost-sale","version":"1.0.0","private":true,"type":"module","scripts":{"build":"vite build"},"dependencies":{"react":"19.2.7","react-dom":"19.2.7"},"devDependencies":{"vite":"7.2.7"}}
+{"name":"ghost-sale","version":"1.0.0","private":true,"type":"module","scripts":{"build":"vite build"},"dependencies":{"react":"19.2.7","react-dom":"19.2.7"},"devDependencies":{"playwright":"1.62.1","vite":"7.2.7"}}
