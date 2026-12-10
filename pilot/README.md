@@ -1,6 +1,6 @@
 # Ghost Sale: private read-only reconciliation pilot
 
-Download [workbench.html](workbench.html) and open the downloaded file in a current desktop Chrome, Edge, or Chromium. No API key, server, installation, or internet connection is needed. Click **Try sample data** for a walkthrough. This is a separate workflow from the simulator in the main repository. It will never send or replay a conversion.
+On the [workbench.html](workbench.html) page, choose **Download raw file** and open the downloaded HTML file in a current desktop Chrome, Edge, or Chromium. No API key, server, installation, or internet connection is needed. Click **Try sample data** for a walkthrough. This is a separate workflow from the simulator in the main repository. It will never send or replay a conversion.
 
 ## Reconcile one destination
 

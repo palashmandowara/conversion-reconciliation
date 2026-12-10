@@ -1,5 +1,17 @@
 # Architecture
 
+## Offline agency workbench
+
+The [offline workbench](../pilot/README.md) joins eligible closed deals to submission
+attempts and provider request diagnostics in the browser. A missing request ID is
+unknown. A partial batch only contributes a processed count when supported by the
+provided evidence. Even a fully processed batch does not supply a per-sale receipt.
+The operator scopes exports to one account, destination, conversion action and time
+window. The workbench never makes a conversion submission or provider lookup.
+
+## Synthetic demo
+
+
 ```mermaid
 sequenceDiagram
  participant UI as React console
